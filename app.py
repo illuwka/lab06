@@ -4,6 +4,7 @@ from pathlib import Path
 
 from flasgger import Swagger
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, session, url_for
+from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 
 import models
@@ -13,6 +14,7 @@ from routes.api import SWAGGER_CONFIG, SWAGGER_TEMPLATE
 from routes.api_common import API_ERROR_CODES, v2_error_response
 
 app = Flask(__name__)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 app.config["SECRET_KEY"] = os.environ.get("LOQ_MARKET_SECRET_KEY", "loq-market-development-key")
 app.json.ensure_ascii = False
 app.json.sort_keys = False
@@ -114,6 +116,11 @@ def home():
 @app.route("/about")
 def about():
     return render_template("about.html")
+
+
+@app.route("/api-demo")
+def api_demo():
+    return render_template("api-demo.html")
 
 
 if __name__ == "__main__":
