@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}API Демо — LOQ Market{% endblock %}
+
+{% block extra_head %}
+<style>
+    .api-demo-shell {
+        --loq-gold: #facc15;
+        --loq-ink: #111827;
+        --loq-muted: #64748b;
+        color: var(--loq-ink);
+    }
+
+    .api-panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 1.25rem;
+        background: #fff;
+        box-shadow: 0 18px 45px -34px rgb(15 23 42 / 0.42);
+    }
+
+    .api-field {
+        width: 100%;
+        min-height: 2.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.75rem;
+        background: #fff;
+        padding: 0.65rem 0.85rem;
+        color: #0f172a;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .api-field:focus {
+        border-color: #ca8a04;
+        outline: 3px solid rgb(250 204 21 / 0.28);
+        outline-offset: 1px;
+    }
+
+    .api-field:disabled {
+        cursor: not-allowed;
+        background: #f1f5f9;
+        color: #94a3b8;
+    }
+
+    .api-alert {
+        border: 1px solid;
+        border-radius: 0.9rem;
+        padding: 0.9rem 1rem;
+        font-weight: 600;
+        animation: alert-in 180ms ease-out both;
+    }
+
+    .api-alert[data-type="success"] {
+        border-color: #86efac;
+        background: #f0fdf4;
+        color: #166534;
+    }
+
+    .api-alert[data-type="error"] {
+        border-color: #fca5a5;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .api-alert[data-type="info"] {
+        border-color: #bae6fd;
+        background: #f0f9ff;
+        color: #075985;
+    }
+
+    .api-result-card {
+        height: 100%;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 10px 28px -24px rgb(15 23 42 / 0.55);
+        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+
+    .api-result-card:hover {
+        transform: translateY(-2px);
+        border-color: #facc15;
+        box-shadow: 0 18px 32px -24px rgb(15 23 42 / 0.6);
+    }
+
+    .api-result-image {
+        display: block;
+        width: 100%;
+        height: 11rem;
+        object-fit: cover;
+        background: #0f172a;
+    }
+
+    .api-result-details {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 0.55rem 0.9rem;
+        overflow-wrap: anywhere;
+    }
+
+    .api-result-details dt {
+        color: var(--loq-muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .api-result-details dd {
+        margin: 0;
+        color: #1e293b;
+        font-size: 0.85rem;
+        text-align: right;
+    }
+
+    .api-empty-state {
+        grid-column: 1 / -1;
+        border: 1px dashed #cbd5e1;
+        border-radius: 1rem;
+        background: #f8fafc;
+        padding: 2rem 1.25rem;
+        color: #64748b;
+        text-align: center;
+    }
+
+    @keyframes alert-in {
+        from { opacity: 0; transform: translateY(-0.35rem); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .api-alert,
+        .api-result-card,
+        .api-field { animation: none; transition: none; }
+        .api-result-card:hover { transform: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="api-demo-shell mx-auto max-w-7xl space-y-6 pb-12">
+    <header class="relative overflow-hidden rounded-3xl bg-gray-950 px-6 py-8 text-white shadow-xl sm:px-10 sm:py-10">
+        <div class="pointer-events-none absolute -right-8 -top-20 h-64 w-64 rounded-full bg-yellow-400/15 blur-3xl" aria-hidden="true"></div>
+        <div class="relative max-w-3xl">
+            <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-yellow-300/30 bg-yellow-300/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-yellow-300">
+                <span class="h-2 w-2 rounded-full bg-yellow-300" aria-hidden="true"></span>
+                LOQ Market · REST API
+            </p>
+            <h1 class="text-3xl font-black tracking-tight sm:text-4xl">API демо</h1>
+            <p class="mt-3 max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">
+                Переглядайте товари, замовлення й відгуки та додавайте записи через API. Відповіді API відображаються нижче.
+            </p>
+        </div>
+    </header>
+
+    <div id="message" class="api-alert hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(18rem,0.85fr)_minmax(0,1.5fr)]">
+        <section class="api-panel p-5 sm:p-6" aria-labelledby="api-controls-title">
+            <div class="mb-5">
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-yellow-700">Запит до API</p>
+                <h2 id="api-controls-title" class="mt-1 text-xl font-bold text-gray-950">Оберіть ресурс</h2>
+                <p class="mt-2 text-sm leading-5 text-slate-600">Список оновлюється для обраного типу даних.</p>
+            </div>
+
+            <label for="resource" class="mb-2 block text-sm font-semibold text-slate-700">Ресурс</label>
+            <select id="resource" name="resource" class="api-field mb-6">
+                <option value="feedback" selected>Відгуки · API v2</option>
+                <option value="products">Товари</option>
+                <option value="orders">Замовлення</option>
+            </select>
+
+            <div class="mb-4 border-t border-slate-200 pt-5">
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-yellow-700">Створити запис</p>
+                <h3 class="mt-1 text-lg font-bold text-gray-950">Додати до ресурсу</h3>
+            </div>
+
+            <form id="addForm" class="space-y-4">
+                <fieldset data-resource-fields="products" class="space-y-4">
+                    <legend class="sr-only">Дані товару</legend>
+                    <div>
+                        <label for="product-weapon" class="mb-1.5 block text-sm font-medium text-slate-700">Зброя</label>
+                        <input id="product-weapon" class="api-field" name="weapon" type="text" maxlength="100" placeholder="Наприклад, AK-47" required>
+                    </div>
+                    <div>
+                        <label for="product-skin" class="mb-1.5 block text-sm font-medium text-slate-700">Назва скіну</label>
+                        <input id="product-skin" class="api-field" name="skin" type="text" maxlength="100" placeholder="Наприклад, Redline" required>
+                    </div>
+                    <div>
+                        <label for="product-quality" class="mb-1.5 block text-sm font-medium text-slate-700">Стан</label>
+                        <input id="product-quality" class="api-field" name="quality" type="text" maxlength="100" placeholder="Field-Tested" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="product-price" class="mb-1.5 block text-sm font-medium text-slate-700">Ціна</label>
+                            <input id="product-price" class="api-field" name="price" type="number" min="0" step="0.01" placeholder="25.50" required>
+                        </div>
+                        <div>
+                            <label for="product-stock" class="mb-1.5 block text-sm font-medium text-slate-700">Кількість</label>
+                            <input id="product-stock" class="api-field" name="stock" type="number" min="0" step="1" value="10">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="product-image-url" class="mb-1.5 block text-sm font-medium text-slate-700">URL зображення <span class="font-normal text-slate-500">(необов’язково)</span></label>
+                        <input id="product-image-url" class="api-field" name="image_url" type="url" placeholder="https://…">
+                    </div>
+                </fieldset>
+
+                <fieldset data-resource-fields="orders" class="hidden space-y-4" disabled>
+                    <legend class="sr-only">Дані замовлення</legend>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="order-product-id" class="mb-1.5 block text-sm font-medium text-slate-700">ID товару</label>
+                            <input id="order-product-id" class="api-field" name="product_id" type="number" min="1" step="1" placeholder="1" required>
+                        </div>
+                        <div>
+                            <label for="order-quantity" class="mb-1.5 block text-sm font-medium text-slate-700">Кількість</label>
+                            <input id="order-quantity" class="api-field" name="quantity" type="number" min="1" step="1" value="1" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="order-customer-name" class="mb-1.5 block text-sm font-medium text-slate-700">Ім’я покупця</label>
+                        <input id="order-customer-name" class="api-field" name="customer_name" type="text" maxlength="100" required>
+                    </div>
+                    <div>
+                        <label for="order-customer-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email покупця</label>
+                        <input id="order-customer-email" class="api-field" name="customer_email" type="email" maxlength="254" placeholder="name@example.com" required>
+                    </div>
+                    <div>
+                        <label for="order-promo-code" class="mb-1.5 block text-sm font-medium text-slate-700">Промокод <span class="font-normal text-slate-500">(необов’язково)</span></label>
+                        <input id="order-promo-code" class="api-field" name="promo_code" type="text" maxlength="32" placeholder="LOQ10">
+                    </div>
+                </fieldset>
+
+                <fieldset data-resource-fields="feedback" class="hidden space-y-4" disabled>
+                    <legend class="sr-only">Дані відгуку</legend>
+                    <div>
+                        <label for="feedback-name" class="mb-1.5 block text-sm font-medium text-slate-700">Ім’я</label>
+                        <input id="feedback-name" class="api-field" name="name" type="text" maxlength="100" required>
+                    </div>
+                    <div>
+                        <label for="feedback-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+                        <input id="feedback-email" class="api-field" name="email" type="email" maxlength="254" placeholder="name@example.com" required>
+                    </div>
+                    <div>
+                        <label for="feedback-message" class="mb-1.5 block text-sm font-medium text-slate-700">Повідомлення</label>
+                        <textarea id="feedback-message" class="api-field min-h-28 resize-y" name="message" rows="4" maxlength="2000" required></textarea>
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 font-bold text-gray-950 shadow-sm transition hover:bg-yellow-300 focus:outline-none focus:ring-4 focus:ring-yellow-200 active:translate-y-px">
+                    <span aria-hidden="true">＋</span>
+                    Додати запис
+                </button>
+                <p class="text-xs leading-5 text-slate-500">Поля змінюються разом із вибраним ресурсом.</p>
+            </form>
+        </section>
+
+        <section class="api-panel min-w-0 p-5 sm:p-6" aria-labelledby="api-results-title">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-yellow-700">Відповідь сервера</p>
+                    <h2 id="api-results-title" class="mt-1 text-xl font-bold text-gray-950">Дані ресурсу</h2>
+                    <p class="mt-2 text-sm leading-5 text-slate-600">Картки оновлюються після отримання відповіді API.</p>
+                </div>
+                <button id="reloadButton" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-yellow-400 hover:bg-yellow-50 focus:outline-none focus:ring-4 focus:ring-yellow-100">
+                    Оновити список
+                </button>
+            </div>
+
+            <div id="loading" class="mb-4 hidden items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600" role="status" aria-live="polite">
+                <span class="h-5 w-5 animate-spin rounded-full border-2 border-yellow-500 border-t-transparent motion-reduce:animate-none" aria-hidden="true"></span>
+                <span>Завантажуємо дані…</span>
+            </div>
+
+            <div id="dataRegion" aria-busy="false">
+                <ul id="dataList" class="grid min-w-0 gap-4 sm:grid-cols-2" aria-live="polite" aria-relevant="additions text">
+                    <li class="api-empty-state sm:col-span-2">
+                        <span class="mb-2 block text-2xl" aria-hidden="true">◇</span>
+                        <span>Тут з’явиться список вибраного ресурсу.</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</div>
+<script defer src="{{ url_for('static', filename='js/api-demo-ui.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/api-demo.js') }}"></script>
+{% endblock %}
